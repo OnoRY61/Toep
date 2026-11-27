@@ -1,0 +1,8 @@
+<resources>
+    <style name="Toep" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#2a2d4a</item>
+        <item name="android:navigationBarColor">#55354a</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">#55354a</item>
+    </style>
+</resources>

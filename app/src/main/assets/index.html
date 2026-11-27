@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toepen scorebord</title>
+<style>
+/* VOICE: café de cartes néerlandais, bruyant et joyeux
+   IDEA: le tableau de scores de toepapp.nl, fidèlement reproduit
+   PICTURE: les lignes de joueurs elles mêmes, tampon ÉLIMINÉ en plein écran
+   COLOUR and TYPE: prune #55354a, rouge #e8464a, marine #2a2d4a ; Rubik
+   LAYOUT: une colonne centrée de 420px, comme l'original */
+:root{color-scheme:dark;--bg:#55354a;--panel:#7a3a4c;--red:#e8464a;--navy:#2a2d4a;--ink:#2a2d4a;--light:#fbe9ea}
+:root[data-theme=light]{--bg:#5e3b52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--light);font:16px/1.4 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--navy);border-block:4px solid var(--red);text-align:center;padding:6px 0;position:relative;padding-top:max(6px,env(safe-area-inset-top))}
+#gear{position:absolute;right:8px;bottom:4px;width:44px;height:40px;background:transparent;color:var(--red);display:grid;place-items:center}
+#gear svg{width:24px;height:24px}
+.lim{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px}
+.lim button{width:48px;height:48px;font-size:24px;background:var(--panel);color:var(--light)}
+.lim output{font-size:40px;font-weight:900;min-width:2.2ch;color:var(--red)}
+.sub{font-size:13px;opacity:.7;margin:-8px 0 16px}
+.stack button:disabled{opacity:.35;cursor:default;transform:none}
+header h1{margin:0;font-size:32px;font-weight:900;letter-spacing:.02em;color:transparent;-webkit-text-stroke:1.6px var(--red)}
+main{width:min(440px,100% - 24px);margin:20px auto;flex:1}
+.box{background:var(--panel);border-radius:6px;padding:8px;display:flex;gap:8px}
+.add input{flex:1;background:var(--red);border:0;border-radius:3px;padding:0 14px;height:44px;font:inherit;font-size:16px;color:var(--ink)}
+.add input::placeholder{color:#3a2030}
+button{font:inherit;font-weight:700;border:0;border-radius:3px;background:var(--navy);color:var(--red);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:active{transform:scale(.94)}
+.add button{width:44px;height:44px;font-size:20px}
+#list{display:grid;gap:8px;margin-top:20px}
+.row{flex-wrap:nowrap;transition:filter .4s,opacity .4s}
+.cell{background:var(--red);border-radius:3px;display:flex;align-items:center;color:var(--ink)}
+.main{flex:1;padding:6px 8px;gap:8px}
+.who{flex:1;text-align:center;overflow:hidden}
+.name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.score{font-size:30px;font-weight:900;line-height:1}
+.main button{width:44px;height:44px;font-size:20px;flex:none}
+.bp{padding:6px 8px;gap:6px}
+.bp .lbl{font-size:12px;font-weight:700;line-height:1.05;text-align:center}
+.bp .lbl b{display:block;font-size:20px}
+.stack{display:grid;gap:4px}
+.stack button{width:30px;height:28px;font-size:14px}
+.ctl{padding:6px}
+.row.out{filter:grayscale(.85);opacity:.6}
+.row.out .name{text-decoration:line-through}
+.row.out .score::after{content:" ✕";font-size:18px}
+.row.king .name{animation:blink .55s steps(2,start) infinite}
+.row.king .main{box-shadow:inset 0 0 0 3px #ffd84a}
+@keyframes blink{to{visibility:hidden}}
+.empty{text-align:center;opacity:.75;margin:40px 8px;font-size:15px}
+.bar{display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.bar button{height:44px;padding:0 16px;font-size:14px;color:var(--light);background:transparent;border:2px solid var(--panel)}
+.bar button:disabled{opacity:.35;cursor:default}
+.winner{margin-top:16px;background:var(--navy);color:#ffd84a;border-radius:6px;padding:12px;text-align:center;font-weight:900;font-size:20px}
+footer{text-align:center;font-size:13px;opacity:.7;padding:16px}
+/* overlay éliminé */
+#ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,8,16,.78);z-index:9;cursor:pointer}
+#ov.on{display:grid;animation:fade .25s}
+.stamp{text-align:center;transform:rotate(-12deg);animation:slam .6s cubic-bezier(.2,1.6,.4,1)}
+.stamp .big{font-size:clamp(44px,14vw,96px);font-weight:900;color:var(--red);border:8px solid var(--red);border-radius:12px;padding:4px 22px;letter-spacing:.04em;text-shadow:0 0 30px rgba(232,70,74,.6);display:inline-block}
+.stamp .pl{margin-top:14px;font-size:clamp(22px,6vw,36px);font-weight:700;color:#fff}
+.stamp .hint{margin-top:18px;font-size:13px;opacity:.6;color:#fff;transform:rotate(12deg)}
+#ov.shake{animation:shake .5s .45s}
+@keyframes slam{0%{transform:rotate(-12deg) scale(4);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+/* dialogue */
+#dlg,.dlgx{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,8,16,.7);z-index:10}
+#dlg.on,.dlgx.on{display:grid}
+.card{background:var(--navy);padding:20px;border-radius:8px;width:min(320px,90vw);text-align:center}
+.card p{margin:0 0 16px}
+.btns{display:flex;gap:8px;justify-content:center}
+.btns button{height:44px;padding:0 18px}
+.yes{background:var(--red);color:var(--ink)}
+.no{background:transparent;color:var(--light);border:2px solid var(--panel)}
+@media(max-width:380px){.main button{width:38px}.score{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.stamp,#ov,#ov.shake{animation:none}.row.king .name{animation:none;text-decoration:underline wavy #ffd84a}}
+</style>
+</head>
+<body>
+<header><h1>TOEPEN</h1><button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></header>
+<main>
+  <form class="box add" id="addf">
+    <input id="nm" placeholder="Add player" maxlength="20" autocomplete="off" aria-label="Player name">
+    <button type="submit" aria-label="Add">+</button>
+  </form>
+  <div id="list"></div>
+  <div id="win"></div>
+  <div class="bar">
+    <button id="undo" disabled>Undo</button>
+    <button id="newg">New game</button>
+  </div>
+</main>
+<footer id="foot"></footer>
+<div id="set" class="dlgx" role="dialog" aria-label="Settings"><div class="card">
+  <p><b>Points before elimination</b></p>
+  <div class="lim"><button id="lm" aria-label="Less">−</button><output id="lv">10</output><button id="lp" aria-label="More">+</button></div>
+  <p class="sub">Default: 10. Bitch points max 2.</p>
+  <div class="btns"><button class="no" id="ldef">Default</button><button class="yes" id="lok">OK</button></div>
+</div></div>
+
+<div id="ov" role="dialog" aria-live="assertive"><div class="stamp"><div class="big">ELIMINATED</div><div class="pl" id="ovn"></div><div class="hint">Tap to continue</div></div></div>
+<div id="dlg" role="dialog"><div class="card"><p id="dlgt"></p><div class="btns"><button class="no" id="dno">No</button><button class="yes" id="dyes">Yes</button></div></div></div>
+
+<script>
+{
+const KEY = 'toepen-v1', LKEY = 'toepen-limit', BP_MAX = 2, DEF = 10;
+let players = [], hist = [], MAX = DEF;
+try { players = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+players.forEach(p => { if (p.bp > BP_MAX) p.bp = BP_MAX; });
+try { const v = parseInt(localStorage.getItem(LKEY), 10); if (v >= 1 && v <= 99) MAX = v; } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(players)); } catch (e) {} };
+const snap = () => { hist.push(JSON.stringify(players)); if (hist.length > 50) hist.shift(); };
+
+function render() {
+  const topBp = BP_MAX;
+  $('foot').textContent = `Out at ${MAX} penalty points · max ${BP_MAX} bitch points, name blinks`;
+  $('list').innerHTML = players.length ? players.map((p, i) => {
+    const cls = (p.s >= MAX ? ' out' : '') + (topBp > 0 && p.bp === topBp ? ' king' : '');
+    return `<div class="box row${cls}">
+      <div class="cell main">
+        <div class="who"><span class="name">${esc(p.n)}</span><span class="score">${p.s}</span></div>
+        <button data-a="plus" data-i="${i}" aria-label="Add penalty point">+</button>
+        <button data-a="min" data-i="${i}" aria-label="Remove penalty point">-</button>
+      </div>
+      <div class="cell bp">
+        <div class="lbl">Bitch<br>points<b>${p.bp}</b></div>
+        <div class="stack"><button data-a="bp" data-i="${i}" aria-label="Add bitch point"${p.bp >= BP_MAX ? ' disabled' : ''}>+</button><button data-a="bpr" data-i="${i}" aria-label="Reset bitch points">R</button></div>
+      </div>
+      <div class="cell ctl"><div class="stack"><button data-a="del" data-i="${i}" aria-label="Remove player">X</button><button data-a="rst" data-i="${i}" aria-label="Reset player">R</button></div></div>
+    </div>`;
+  }).join('') : '<p class="empty">Add at least two players to start.</p>';
+  const alive = players.filter(p => p.s < MAX);
+  $('win').innerHTML = players.length > 1 && alive.length === 1 ? `<div class="winner">🏆 ${esc(alive[0].n)} wins the game!</div>` : '';
+  $('undo').disabled = !hist.length;
+  save();
+}
+
+function eliminated(name) {
+  $('ovn').textContent = name;
+  const ov = $('ov');
+  ov.classList.remove('on', 'shake'); void ov.offsetWidth;
+  ov.classList.add('on', 'shake');
+  try { navigator.vibrate && navigator.vibrate([120, 60, 220]); } catch (e) {}
+}
+$('ov').addEventListener('click', () => $('ov').classList.remove('on'));
+
+let onYes = null;
+function ask(text, fn) { $('dlgt').textContent = text; onYes = fn; $('dlg').classList.add('on'); }
+$('dno').addEventListener('click', () => $('dlg').classList.remove('on'));
+$('dyes').addEventListener('click', () => { $('dlg').classList.remove('on'); onYes && onYes(); });
+
+$('addf').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('nm').value.trim();
+  if (!n) return;
+  snap(); players.push({ n, s: 0, bp: 0 }); $('nm').value = ''; render();
+});
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, p = players[i], a = b.dataset.a;
+  if (!p) return;
+  if (a === 'del') return ask(`Remove ${p.n}?`, () => { snap(); players.splice(i, 1); render(); });
+  snap();
+  if (a === 'plus') { if (p.s >= MAX) { hist.pop(); return; } p.s++; if (p.s === MAX) eliminated(p.n); }
+  if (a === 'min') p.s = Math.max(0, p.s - 1);
+  if (a === 'bp') { if (p.bp >= BP_MAX) { hist.pop(); return; } p.bp++; }
+  if (a === 'bpr') p.bp = 0;
+  if (a === 'rst') { p.s = 0; p.bp = 0; }
+  render();
+});
+
+$('undo').addEventListener('click', () => { if (hist.length) { players = JSON.parse(hist.pop()); render(); } });
+$('newg').addEventListener('click', () => ask('New game? Scores reset to zero, players stay.', () => { snap(); players.forEach(p => { p.s = 0; p.bp = 0; }); render(); }));
+
+let tmp = MAX;
+const showLim = () => { $('lv').textContent = tmp; };
+$('gear').addEventListener('click', () => { tmp = MAX; showLim(); $('set').classList.add('on'); });
+$('lm').addEventListener('click', () => { tmp = Math.max(1, tmp - 1); showLim(); });
+$('lp').addEventListener('click', () => { tmp = Math.min(99, tmp + 1); showLim(); });
+$('ldef').addEventListener('click', () => { tmp = DEF; showLim(); });
+$('lok').addEventListener('click', () => {
+  MAX = tmp; try { localStorage.setItem(LKEY, MAX); } catch (e) {}
+  players.forEach(p => { if (p.s > MAX) p.s = MAX; });
+  $('set').classList.remove('on'); render();
+});
+$('set').addEventListener('click', e => { if (e.target.id === 'set') $('set').classList.remove('on'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('set').classList.remove('on'); $('dlg').classList.remove('on'); $('ov').classList.remove('on'); } });
+
+render();
+}
+</script>
+</body>
+</html>
